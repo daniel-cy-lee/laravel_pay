@@ -150,6 +150,12 @@ class EcpayService
                 return $payment; // 已處理過
             }
 
+            // 模擬付款（廠商後台「模擬付款」）不會真的扣款，正式環境一律不採信，付款維持原狀態
+            if (! $this->stage && ($data['SimulatePaid'] ?? '0') === '1') {
+                Log::warning('ECPay: 正式環境收到模擬付款通知，已忽略', ['payment' => $payment->id, 'data' => $data]);
+                return $payment;
+            }
+
             if ($paid && (int) ($data['TradeAmt'] ?? 0) !== (int) $payment->amount) {
                 Log::error('ECPay: 付款金額不符', ['payment' => $payment->id, 'data' => $data]);
                 $paid = false;
