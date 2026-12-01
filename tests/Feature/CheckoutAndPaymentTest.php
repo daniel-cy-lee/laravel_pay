@@ -80,6 +80,36 @@ class CheckoutAndPaymentTest extends TestCase
         $this->assertSame('2611301234567890', $payment->fresh()->trade_no);
     }
 
+    public function test_simulated_payment_is_accepted_on_stage(): void
+    {
+        $order = $this->placeOrder();
+        $this->post(route('orders.pay', $order));
+        $payment = Payment::firstOrFail();
+
+        $this->post(route('ecpay.notify'), $this->ecpayCallback($payment, ['SimulatePaid' => '1']))
+            ->assertOk()->assertSeeText('1|OK');
+
+        $this->assertSame(Order::STATUS_PAID, $order->fresh()->status);
+        $this->assertTrue($payment->fresh()->simulate_paid);
+    }
+
+    public function test_simulated_payment_is_ignored_in_production(): void
+    {
+        config(['ecpay.stage' => false]);
+        $this->app->forgetInstance(EcpayService::class);
+
+        $order = $this->placeOrder();
+        $this->post(route('orders.pay', $order));
+        $payment = Payment::firstOrFail();
+
+        // 仍回 1|OK，避免綠界重送
+        $this->post(route('ecpay.notify'), $this->ecpayCallback($payment, ['SimulatePaid' => '1']))
+            ->assertOk()->assertSeeText('1|OK');
+
+        $this->assertSame(Order::STATUS_PENDING, $order->fresh()->status);
+        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
+    }
+
     public function test_notify_rejects_bad_mac(): void
     {
         $order = $this->placeOrder();
