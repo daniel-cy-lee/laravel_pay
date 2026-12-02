@@ -146,8 +146,8 @@ class EcpayService
                 return null;
             }
 
-            if ($payment->status === Payment::STATUS_PAID) {
-                return $payment; // 已處理過
+            if (in_array($payment->status, [Payment::STATUS_PAID, Payment::STATUS_REFUNDED], true)) {
+                return $payment; // 已處理過（含已退款，避免綠界重送把狀態改回已付款）
             }
 
             // 模擬付款（廠商後台「模擬付款」）不會真的扣款，正式環境一律不採信，付款維持原狀態
