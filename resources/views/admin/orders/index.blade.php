@@ -14,6 +14,12 @@
     @endforeach
 </div>
 
+<form method="GET" action="{{ route('admin.reports.monthly') }}" class="d-flex justify-content-end align-items-center gap-2 mb-3">
+    <label class="small text-muted" for="report-month">月報表</label>
+    <input type="month" id="report-month" name="month" value="{{ now()->format('Y-m') }}" max="{{ now()->format('Y-m') }}" class="form-control form-control-sm" style="width:auto" required>
+    <button class="btn btn-sm btn-outline-dark">下載 PDF</button>
+</form>
+
 <form method="GET" class="row g-2 mb-3">
     <div class="col-md-3"><input name="keyword" value="{{ request('keyword') }}" class="form-control" placeholder="訂單編號／姓名／電話／Email"></div>
     <div class="col-md-2">

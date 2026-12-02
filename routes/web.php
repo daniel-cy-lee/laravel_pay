@@ -43,5 +43,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/orders/{order}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');
     Route::post('/orders/{order}/payments/{payment}/refund', [Admin\OrderController::class, 'refund'])->name('orders.payments.refund');
     Route::post('/orders/{order}/payments/{payment}/sync', [Admin\OrderController::class, 'syncPayment'])->name('orders.payments.sync');
+    Route::get('/reports/monthly', [Admin\ReportController::class, 'monthly'])->name('reports.monthly');
     Route::resource('products', Admin\ProductController::class)->except('show');
 });
