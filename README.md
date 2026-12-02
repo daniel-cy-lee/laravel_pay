@@ -16,6 +16,35 @@ php artisan serve
 ```
 後台帳號：`admin@example.com` / `password`
 
+## Docker（建議）
+不需在主機安裝 PHP 擴充套件；image 為 PHP 8.3 + Apache，含 gd、intl、zip、opcache、pdo_sqlite。
+
+**開發**（原始碼以 bind mount 掛入，改完即生效；容器以你的 UID 執行，檔案權限不會亂）：
+```bash
+cp .env.example .env              # DB_CONNECTION=sqlite，DB_DATABASE 留空（預設 database/database.sqlite）
+docker compose up -d              # app → http://localhost:8000，Mailpit → http://localhost:8025
+docker compose exec app composer install
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan test
+```
+- `.env` 不要設 `DB_DATABASE` 的主機絕對路徑，容器內找不到。
+- compose 刻意不注入 `DB_*` 環境變數：真正的環境變數優先於 `phpunit.xml`，會讓測試的 RefreshDatabase 清掉開發 DB（`tests/CreatesApplication.php` 有防呆會拒絕執行）。
+- UID 不是 1000 時：`UID=$(id -u) GID=$(id -g) docker compose up -d --build`
+- ngrok 照舊 `ngrok http 8000`。
+
+**正式**（`prod` target：無 dev 套件、OPcache、log 輸出到 stderr、SQLite 存在 `/data` volume）：
+```bash
+docker build --target prod -t order-system .
+docker run --rm --entrypoint php order-system artisan key:generate --show   # 產生 APP_KEY
+docker run -d -p 80:80 -v order-data:/data \
+  -e APP_KEY=base64:... -e APP_URL=https://shop.example.com \
+  -e ECPAY_MERCHANT_ID=... -e ECPAY_HASH_KEY=... -e ECPAY_HASH_IV=... -e ECPAY_STAGE=false \
+  -e MAIL_HOST=... -e MAIL_FROM_ADDRESS=... \
+  order-system
+```
+啟動時會自動 `migrate --force` 並快取 config/route/view（`RUN_MIGRATIONS=false` 可關閉 migrate）。
+
 ## 綠界測試
 - 測試特店：MerchantID `3002607`（已寫在 .env）
 - 測試卡號：`4311-9522-2222-2222`，有效期限任一未來月年，CVV `222`，3D 驗證碼 `1234`

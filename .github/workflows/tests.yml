@@ -48,3 +48,55 @@ jobs:
       # phpunit.xml uses in-memory SQLite and the array mailer, so no services are needed
       - name: Run tests
         run: php artisan test
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build dev image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: dev
+          tags: order-system:dev
+          load: true
+          build-args: |
+            UID=1001
+            GID=118
+          cache-from: type=gha,scope=dev
+          cache-to: type=gha,mode=max,scope=dev
+
+      - name: Run tests in dev image
+        run: |
+          docker run --rm -v "$PWD:/var/www/html" order-system:dev sh -c '
+            composer install --no-interaction --no-progress --prefer-dist &&
+            cp .env.example .env && php artisan key:generate &&
+            php artisan test'
+
+      - name: Build prod image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: prod
+          tags: order-system:prod
+          load: true
+          cache-from: type=gha,scope=prod
+          cache-to: type=gha,mode=max,scope=prod
+
+      - name: Smoke test prod image
+        run: |
+          KEY=$(docker run --rm --entrypoint php order-system:prod artisan key:generate --show)
+          docker run -d --name app -p 8080:80 -e APP_KEY="$KEY" order-system:prod
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          curl -fsS -o /dev/null -w "/ %{http_code}\n" http://localhost:8080/
+          curl -fsS -o /dev/null -w "/login %{http_code}\n" http://localhost:8080/login
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/admin/orders)" = 302
+          docker exec app php -m | grep -qx gd
+
+      - name: Container logs
+        if: failure()
+        run: docker logs app || true
