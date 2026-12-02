@@ -12,6 +12,7 @@ class Order extends Model
     public const STATUS_SHIPPED = 'shipped';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_REFUNDED = 'refunded';
 
     public const STATUS_LABELS = [
         self::STATUS_PENDING   => '待付款',
@@ -19,6 +20,7 @@ class Order extends Model
         self::STATUS_SHIPPED   => '已出貨',
         self::STATUS_COMPLETED => '已完成',
         self::STATUS_CANCELLED => '已取消',
+        self::STATUS_REFUNDED  => '已退款',
     ];
 
     protected $fillable = [
@@ -51,6 +53,11 @@ class Order extends Model
     public function payments()
     {
         return $this->hasMany(Payment::class)->latest('id');
+    }
+
+    public function refunds()
+    {
+        return $this->hasMany(Refund::class)->latest('id');
     }
 
     public function getStatusLabelAttribute(): string

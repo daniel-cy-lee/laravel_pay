@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Services\EcpayService;
 use App\Services\OrderNotifier;
+use App\Services\RefundService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -39,7 +40,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        $order->load('items', 'payments');
+        $order->load('items', 'payments.refunds.admin');
 
         return view('admin.orders.show', compact('order'));
     }
@@ -74,10 +75,25 @@ class OrderController extends Controller
 
         $msg = '訂單狀態已更新為「' . $order->status_label . '」';
         if ($order->status === Order::STATUS_CANCELLED && $order->paid_at) {
-            $msg .= '。此訂單已刷卡，請至綠界廠商後台辦理退刷／取消授權';
+            $msg .= '。此訂單已刷卡，請記得於下方「退款」辦理退款';
         }
 
         return back()->with('success', $msg);
+    }
+
+    /** 模擬退款：只更新 DB，尚未串接綠界 */
+    public function refund(Request $request, Order $order, Payment $payment, RefundService $refunds)
+    {
+        abort_unless($payment->order_id === $order->id, 404);
+
+        $data = $request->validate([
+            'amount' => 'required|integer|min:1',
+            'reason' => 'nullable|string|max:200',
+        ]);
+
+        $refund = $refunds->refund($payment, (int) $data['amount'], $data['reason'] ?? null, $request->user());
+
+        return back()->with('success', '已退款 NT$ ' . number_format($refund->amount) . '（模擬退款，未呼叫綠界）');
     }
 
     /** 主動向綠界查詢付款狀態 */

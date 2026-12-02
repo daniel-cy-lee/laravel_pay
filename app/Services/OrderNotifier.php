@@ -7,8 +7,10 @@ use App\Mail\OrderCancelled;
 use App\Mail\OrderMail;
 use App\Mail\OrderPaid;
 use App\Mail\OrderPlaced;
+use App\Mail\OrderRefunded;
 use App\Mail\OrderShipped;
 use App\Models\Order;
+use App\Models\Refund;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -44,6 +46,11 @@ class OrderNotifier
     public function cancelled(Order $order): void
     {
         $this->toCustomer($order, new OrderCancelled($order));
+    }
+
+    public function refunded(Refund $refund): void
+    {
+        $this->toCustomer($refund->order, new OrderRefunded($refund->order, $refund));
     }
 
     private function toCustomer(Order $order, OrderMail $mail): void

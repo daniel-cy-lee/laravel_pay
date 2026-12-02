@@ -41,6 +41,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/orders', [Admin\OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}/status', [Admin\OrderController::class, 'updateStatus'])->name('orders.status');
+    Route::post('/orders/{order}/payments/{payment}/refund', [Admin\OrderController::class, 'refund'])->name('orders.payments.refund');
     Route::post('/orders/{order}/payments/{payment}/sync', [Admin\OrderController::class, 'syncPayment'])->name('orders.payments.sync');
     Route::resource('products', Admin\ProductController::class)->except('show');
 });

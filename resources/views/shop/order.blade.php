@@ -48,4 +48,7 @@
 @elseif ($order->paid_at)
     <p class="text-success text-end">已於 {{ $order->paid_at->format('Y-m-d H:i') }} 完成付款</p>
 @endif
+@if (($refunded = $order->payments->sum('refunded_amount')) > 0)
+    <p class="text-end text-muted">已退款 NT$ {{ number_format($refunded) }}</p>
+@endif
 @endsection
