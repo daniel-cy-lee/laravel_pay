@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\OrderNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -59,7 +60,7 @@ class ShopController extends Controller
         return view('shop.checkout', compact('items', 'total'));
     }
 
-    public function placeOrder(Request $request)
+    public function placeOrder(Request $request, OrderNotifier $notifier)
     {
         $data = $request->validate([
             'customer_name'    => 'required|string|max:50',
@@ -107,6 +108,7 @@ class ShopController extends Controller
         });
 
         $request->session()->forget('cart');
+        $notifier->placed($order);
 
         return redirect()->route('orders.show', $order)->with('success', '訂單已成立，請完成付款');
     }
