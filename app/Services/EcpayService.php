@@ -178,6 +178,8 @@ class EcpayService
             $order = $payment->order()->lockForUpdate()->first();
             if ($paid && $order->status === Order::STATUS_PENDING) {
                 $order->update(['status' => Order::STATUS_PAID, 'paid_at' => $payment->paid_at]);
+                // 只在 pending → paid 的這一次寄出（回呼重送、主動查詢都不會重複寄）
+                app(OrderNotifier::class)->paid($order);
             }
 
             return $payment;

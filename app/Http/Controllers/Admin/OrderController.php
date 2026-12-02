@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Services\EcpayService;
+use App\Services\OrderNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -43,7 +44,7 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order'));
     }
 
-    public function updateStatus(Request $request, Order $order)
+    public function updateStatus(Request $request, Order $order, OrderNotifier $notifier)
     {
         $request->validate(['status' => ['required', Rule::in($order->nextStatuses())]]);
 
@@ -64,6 +65,12 @@ class OrderController extends Controller
 
             $order->update($attrs);
         });
+
+        match ($order->status) {
+            Order::STATUS_SHIPPED   => $notifier->shipped($order),
+            Order::STATUS_CANCELLED => $notifier->cancelled($order),
+            default                 => null,
+        };
 
         $msg = '訂單狀態已更新為「' . $order->status_label . '」';
         if ($order->status === Order::STATUS_CANCELLED && $order->paid_at) {
