@@ -9,6 +9,16 @@ if [ -z "$APP_KEY" ]; then
     exit 1
 fi
 
+# ENV_FILE=.env.stage (set on Render) copies that file to .env. Keep secrets out of it:
+# real environment variables (Render's) always win over values in .env.
+if [ -n "$ENV_FILE" ]; then
+    if [ ! -f "$ENV_FILE" ]; then
+        echo "ENV_FILE=$ENV_FILE not found in the image" >&2
+        exit 1
+    fi
+    cp "$ENV_FILE" .env
+fi
+
 if [ "$DB_CONNECTION" = "sqlite" ] && [ ! -f "$DB_DATABASE" ]; then
     mkdir -p "$(dirname "$DB_DATABASE")"
     touch "$DB_DATABASE"
