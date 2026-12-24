@@ -20,10 +20,12 @@ class OrderController extends Controller
         $orders = Order::query()
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->when($request->keyword, function ($q, $k) {
-                $q->where(fn ($q) => $q->where('order_no', 'like', "%{$k}%")
-                    ->orWhere('customer_name', 'like', "%{$k}%")
-                    ->orWhere('customer_phone', 'like', "%{$k}%")
-                    ->orWhere('customer_email', 'like', "%{$k}%"));
+                // PostgreSQL 的 like 區分大小寫，SQLite / MySQL 不區分
+                $like = $q->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+                $q->where(fn ($q) => $q->where('order_no', $like, "%{$k}%")
+                    ->orWhere('customer_name', $like, "%{$k}%")
+                    ->orWhere('customer_phone', $like, "%{$k}%")
+                    ->orWhere('customer_email', $like, "%{$k}%"));
             })
             ->when($request->date_from, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
             ->when($request->date_to, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))

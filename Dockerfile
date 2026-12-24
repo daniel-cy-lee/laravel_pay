@@ -6,7 +6,7 @@
 FROM php:8.3-apache AS base
 
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions gd intl zip opcache pdo_sqlite
+RUN install-php-extensions gd intl zip opcache pdo_sqlite pdo_pgsql
 
 # Serve public/ and enable Laravel's pretty URLs (.htaccess)
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
