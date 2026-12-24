@@ -43,6 +43,15 @@ docker run -d -p 80:80 -v order-data:/data \
   -e MAIL_HOST=... -e MAIL_FROM_ADDRESS=... \
   order-system
 ```
+**Render**：容器檔案系統不會保留，每次部署／重啟／休眠喚醒後 `/data` 都會清空。需擇一：
+- **外部 PostgreSQL**：在 Render 服務設定環境變數 `DB_CONNECTION=pgsql`、`DATABASE_URL=postgresql://user:pass@host/db?sslmode=require`（勿寫入 `.env.stage`）。
+  首次在本機建立資料表與初始資料（只執行一次；重複執行會因管理員 email 重複而失敗）：
+  ```bash
+  docker run --rm --entrypoint php -e DB_CONNECTION=pgsql -e DATABASE_URL='postgresql://...' \
+    order-system artisan migrate --seed --force
+  ```
+- **Render Persistent Disk**（付費方案）：Mount Path 設為 `/data`，繼續使用 SQLite，不需改環境變數。
+
 啟動時會自動 `migrate --force` 並快取 config/route/view（`RUN_MIGRATIONS=false` 可關閉 migrate）。
 
 ## 綠界測試
